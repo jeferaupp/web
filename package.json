@@ -9,7 +9,7 @@
   },
   "scripts": {
     "build": "next build",
-    "start": "node .next/standalone/server.js",
+    "start": "node --require ./src/server/client-ip.cjs .next/standalone/server.js",
     "test": "vitest run"
   },
   "dependencies": {
