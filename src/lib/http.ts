@@ -1,7 +1,20 @@
+const ERROR_NAMES: Record<400 | 415 | 502, string> = {
+  400: 'Bad Request',
+  415: 'Unsupported Media Type',
+  502: 'Bad Gateway',
+}
+
 // Respostas de erro no formato do contrato: { statusCode, message, error }.
-export function errorResponse(status: 400 | 502, message: string): Response {
-  const error = status === 400 ? 'Bad Request' : 'Bad Gateway'
-  return Response.json({ statusCode: status, message, error }, { status })
+export function errorResponse(status: 400 | 415 | 502, message: string): Response {
+  return Response.json({ statusCode: status, message, error: ERROR_NAMES[status] }, { status })
+}
+
+// Só application/json passa; o CSRF por text/plain ou formulário cai aqui antes de ler o corpo.
+export function hasJsonContentType(request: Request): boolean {
+  const contentType = request.headers.get('content-type')
+  if (contentType === null) return false
+  const mediaType = contentType.split(';')[0].trim().toLowerCase()
+  return mediaType === 'application/json'
 }
 
 // Devolve null para JSON inválido, null, array ou primitivo: só objeto passa.
