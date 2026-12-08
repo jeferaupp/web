@@ -4,6 +4,7 @@ App Next.js (App Router) em TypeScript: cadastro, login e área protegida por se
 
 - Stack: Next.js 16 (App Router), React 19, TypeScript, Tailwind CSS v4, Vitest, Node 24.
 - Páginas: `/` (área protegida; sem sessão válida redireciona para `/login`), `/login`, `/register`.
+- Tema: claro ou escuro conforme o tema do sistema (`prefers-color-scheme`). O botão no canto da tela alterna entre claro e escuro, e a escolha fica salva no navegador (`localStorage`, chave `theme`).
 - Endpoints: `POST /api/auth/register`, `POST /api/auth/login`, `GET /health`.
 - Cookie `session`: guarda o token da `api` com `HttpOnly` e `SameSite=Lax`. No stack local (HTTP) não tem `Secure`.
 - Variáveis:
