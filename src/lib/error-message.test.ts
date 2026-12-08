@@ -19,4 +19,21 @@ describe('errorMessages', () => {
     expect(errorMessages({ statusCode: 500 })).toEqual(['Não foi possível concluir. Tente novamente.'])
     expect(errorMessages(null)).toEqual(['Não foi possível concluir. Tente novamente.'])
   })
+
+  it('corpos de 429 do contrato devolvem a message', () => {
+    expect(
+      errorMessages({
+        statusCode: 429,
+        message: 'Muitas tentativas de login. Aguarde alguns minutos e tente novamente.',
+        error: 'Too Many Requests',
+      }),
+    ).toEqual(['Muitas tentativas de login. Aguarde alguns minutos e tente novamente.'])
+    expect(
+      errorMessages({
+        statusCode: 429,
+        message: 'Muitas tentativas de cadastro. Aguarde e tente novamente mais tarde.',
+        error: 'Too Many Requests',
+      }),
+    ).toEqual(['Muitas tentativas de cadastro. Aguarde e tente novamente mais tarde.'])
+  })
 })
