@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react'
 import './globals.css'
+import { themeInitScript } from '../lib/theme'
 
 export const metadata = {
   title: 'Web',
@@ -7,8 +8,12 @@ export const metadata = {
 
 export default function RootLayout({ children }: { children: ReactNode }) {
   return (
-    <html lang="pt-BR">
-      <body className="min-h-screen bg-gray-100 text-gray-900 antialiased">{children}</body>
+    <html lang="pt-BR" suppressHydrationWarning>
+      <head>
+        {/* Aplica o tema antes da pintura; a classe dark no html difere do servidor. */}
+        <script dangerouslySetInnerHTML={{ __html: themeInitScript }} />
+      </head>
+      <body className="min-h-screen bg-gray-100 text-gray-900 antialiased dark:bg-gray-950 dark:text-gray-100">{children}</body>
     </html>
   )
 }

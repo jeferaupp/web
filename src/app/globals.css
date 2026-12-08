@@ -1,2 +1,4 @@
 /* Tailwind CSS v4: as telas usam classes utilitárias no className. */
 @import "tailwindcss";
+/* Variante dark ligada à classe dark do <html>, para a escolha do botão de tema valer sobre o sistema. */
+@custom-variant dark (&:where(.dark, .dark *));
