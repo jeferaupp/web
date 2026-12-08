@@ -1,4 +1,5 @@
 import { callApi, isErrorBody, isUser, toUser, type ApiResponse, type User } from '../../../../lib/api'
+import { clientIpFrom } from '../../../../lib/client-ip'
 import { API_UNAVAILABLE_MESSAGE, INVALID_BODY_MESSAGE, UNSUPPORTED_MEDIA_TYPE_MESSAGE } from '../../../../lib/messages'
 import { errorResponse, hasJsonContentType, pick, readJsonObject } from '../../../../lib/http'
 
@@ -12,6 +13,7 @@ function isLoginBody(value: unknown): value is LoginBody {
 
 // O accessToken da api fica só no cookie HttpOnly e sempre Secure: o corpo da resposta não o leva.
 // Só application/json entra: o login CSRF por text/plain ou formulário sai com 415.
+// O IP do par TCP vai à api em X-Forwarded-For, para contar tentativas por origem; o 429 da api é repassado.
 export async function POST(request: Request): Promise<Response> {
   if (!hasJsonContentType(request)) return errorResponse(415, UNSUPPORTED_MEDIA_TYPE_MESSAGE)
   const body = await readJsonObject(request)
@@ -22,6 +24,7 @@ export async function POST(request: Request): Promise<Response> {
     result = await callApi('/auth/login', {
       method: 'POST',
       json: pick(body, ['email', 'password']),
+      clientIp: clientIpFrom(request) ?? undefined,
     })
   } catch {
     return errorResponse(502, API_UNAVAILABLE_MESSAGE)
@@ -35,7 +38,7 @@ export async function POST(request: Request): Promise<Response> {
       { status: 200, headers: { 'Set-Cookie': cookie } },
     )
   }
-  if ((status === 400 || status === 401) && isErrorBody(apiBody)) {
+  if ((status === 400 || status === 401 || status === 429) && isErrorBody(apiBody)) {
     return Response.json(apiBody, { status })
   }
   return errorResponse(502, API_UNAVAILABLE_MESSAGE)
