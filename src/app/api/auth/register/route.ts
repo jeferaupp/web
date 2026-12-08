@@ -1,9 +1,10 @@
 import { callApi, isErrorBody, isUser, toUser, type ApiResponse } from '../../../../lib/api'
-import { API_UNAVAILABLE_MESSAGE, INVALID_BODY_MESSAGE } from '../../../../lib/messages'
-import { errorResponse, pick, readJsonObject } from '../../../../lib/http'
+import { API_UNAVAILABLE_MESSAGE, INVALID_BODY_MESSAGE, UNSUPPORTED_MEDIA_TYPE_MESSAGE } from '../../../../lib/messages'
+import { errorResponse, hasJsonContentType, pick, readJsonObject } from '../../../../lib/http'
 
 // Cadastro não cria sessão: o navegador segue para /login.
 export async function POST(request: Request): Promise<Response> {
+  if (!hasJsonContentType(request)) return errorResponse(415, UNSUPPORTED_MEDIA_TYPE_MESSAGE)
   const body = await readJsonObject(request)
   if (body === null) return errorResponse(400, INVALID_BODY_MESSAGE)
 

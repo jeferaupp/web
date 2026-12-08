@@ -1,15 +1,20 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { API_UNAVAILABLE_MESSAGE, INVALID_BODY_MESSAGE } from '../../../../lib/messages'
+import { API_UNAVAILABLE_MESSAGE, INVALID_BODY_MESSAGE, UNSUPPORTED_MEDIA_TYPE_MESSAGE } from '../../../../lib/messages'
 import { POST } from './route'
 
 const PASSWORD = 'segredo123'
 const REQUEST_URL = 'http://localhost/api/auth/register'
 
-function registerRequest(payload: unknown): Request {
+// Sem contentType (null) o corpo vai como Uint8Array: string ganharia text/plain do Request do Node.
+function registerRequest(payload: unknown, contentType: string | null = 'application/json'): Request {
+  const text = typeof payload === 'string' ? payload : JSON.stringify(payload)
+  if (contentType === null) {
+    return new Request(REQUEST_URL, { method: 'POST', body: new TextEncoder().encode(text) })
+  }
   return new Request(REQUEST_URL, {
     method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: typeof payload === 'string' ? payload : JSON.stringify(payload),
+    headers: { 'Content-Type': contentType },
+    body: text,
   })
 }
 
@@ -41,6 +46,51 @@ describe('POST /api/auth/register', () => {
     expect(response.status).toBe(201)
     expect(await response.json()).toEqual({ id: 'uuid-1', name: 'Ana', email: 'ana@ex.com' })
     expect(response.headers.getSetCookie()).toEqual([])
+  })
+
+  it.each(['text/plain', 'application/x-www-form-urlencoded', 'multipart/form-data', 'application/json-patch+json', ''])(
+    '415 para Content-Type %j sem chamar a api',
+    async (tipo) => {
+      const fetchMock = stubApi(jsonResponse({ id: 'uuid-1', name: 'Ana', email: 'ana@ex.com' }, 201))
+
+      const response = await POST(registerRequest({ name: 'Ana', email: 'ana@ex.com', password: PASSWORD }, tipo))
+
+      expect(response.status).toBe(415)
+      expect(await response.json()).toEqual({
+        statusCode: 415,
+        message: UNSUPPORTED_MEDIA_TYPE_MESSAGE,
+        error: 'Unsupported Media Type',
+      })
+      expect(fetchMock).not.toHaveBeenCalled()
+      expect(response.headers.getSetCookie()).toEqual([])
+    },
+  )
+
+  it('415 sem Content-Type sem chamar a api', async () => {
+    const fetchMock = stubApi(jsonResponse({ id: 'uuid-1', name: 'Ana', email: 'ana@ex.com' }, 201))
+
+    const request = registerRequest({ name: 'Ana', email: 'ana@ex.com', password: PASSWORD }, null)
+    expect(request.headers.get('content-type')).toBeNull()
+    const response = await POST(request)
+
+    expect(response.status).toBe(415)
+    expect(await response.json()).toEqual({
+      statusCode: 415,
+      message: UNSUPPORTED_MEDIA_TYPE_MESSAGE,
+      error: 'Unsupported Media Type',
+    })
+    expect(fetchMock).not.toHaveBeenCalled()
+    expect(response.headers.getSetCookie()).toEqual([])
+  })
+
+  it.each(['application/json; charset=utf-8', 'Application/JSON'])('aceita Content-Type %j e devolve 201', async (tipo) => {
+    const fetchMock = stubApi(jsonResponse({ id: 'uuid-1', name: 'Ana', email: 'ana@ex.com' }, 201))
+
+    const response = await POST(registerRequest({ name: 'Ana', email: 'ana@ex.com', password: PASSWORD }, tipo))
+
+    expect(response.status).toBe(201)
+    expect(await response.json()).toEqual({ id: 'uuid-1', name: 'Ana', email: 'ana@ex.com' })
+    expect(fetchMock).toHaveBeenCalledTimes(1)
   })
 
   it('repassa 400 com o mesmo corpo', async () => {
