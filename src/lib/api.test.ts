@@ -1,6 +1,10 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { apiBaseUrl, callApi } from './api'
 
+function okFetch() {
+  return vi.fn(async (_input: RequestInfo | URL, _init?: RequestInit) => jsonResponse({}, 200))
+}
+
 function jsonResponse(body: unknown, status: number): Response {
   return new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json' } })
 }
@@ -16,7 +20,7 @@ describe('callApi', () => {
   })
 
   it('usa http://api:3000 quando API_INTERNAL_URL não está definida', async () => {
-    const fetchMock = vi.fn(async () => jsonResponse({}, 200))
+    const fetchMock = okFetch()
     vi.stubGlobal('fetch', fetchMock)
 
     await callApi('/auth/me', { method: 'GET' })
@@ -25,7 +29,7 @@ describe('callApi', () => {
   })
 
   it('lê API_INTERNAL_URL a cada chamada', async () => {
-    const fetchMock = vi.fn(async () => jsonResponse({}, 200))
+    const fetchMock = okFetch()
     vi.stubGlobal('fetch', fetchMock)
 
     vi.stubEnv('API_INTERNAL_URL', 'http://primeira:3001/')
@@ -39,7 +43,7 @@ describe('callApi', () => {
   })
 
   it('envia Authorization Bearer quando há token', async () => {
-    const fetchMock = vi.fn(async () => jsonResponse({}, 200))
+    const fetchMock = okFetch()
     vi.stubGlobal('fetch', fetchMock)
 
     await callApi('/auth/me', { method: 'GET', token: 'tok.abc.def' })
