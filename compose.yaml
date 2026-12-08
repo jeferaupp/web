@@ -1,16 +1,16 @@
-# Sem container_name: o nome do projeto (-p) isola execuções simultâneas.
+# Sem nome fixo de container: o nome do projeto (-p) isola execuções simultâneas.
 services:
   web:
     build: .
-    # Repassa o SIGTERM ao Python: sem isso cada parada espera 10 s.
+    # Repassa o SIGTERM ao Node: sem isso cada parada espera 10 s.
     init: true
     ports:
-      - "127.0.0.1:${WEB_PORT:-8001}:8000"
+      - "127.0.0.1:${WEB_PORT:-3001}:3000"
     environment:
-      # "api" é o nome do serviço da api na rede do stack do workspace.
-      API_URL: ${WEB_API_URL:-http://api:8000}
+      # "api" é o nome do serviço da api no stack do workspace.
+      API_INTERNAL_URL: ${WEB_API_INTERNAL_URL:-http://api:3000}
     healthcheck:
-      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health')"]
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3000/health').then((r) => process.exit(r.ok ? 0 : 1), () => process.exit(1))"]
       interval: 2s
       timeout: 3s
-      retries: 15
+      retries: 30
