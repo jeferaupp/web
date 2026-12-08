@@ -1,6 +1,7 @@
 import { cookies } from 'next/headers'
 import { redirect } from 'next/navigation'
 import { getSessionUser, SESSION_COOKIE } from '../lib/session'
+import { LogoutButton } from './logout-button'
 
 // Área protegida: a verificação roda a cada requisição, no servidor.
 export const dynamic = 'force-dynamic'
@@ -16,6 +17,7 @@ export default async function HomePage() {
       <div className="w-full max-w-md rounded-lg border border-gray-300 bg-white p-6 shadow-sm">
         <h1 className="mb-6 text-2xl font-semibold text-gray-900">Área protegida</h1>
         <p className="text-base text-gray-900">Olá, {user.name}</p>
+        <LogoutButton />
       </div>
     </main>
   )
