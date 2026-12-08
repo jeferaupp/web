@@ -2,7 +2,7 @@
 
 App Next.js (App Router) em TypeScript: cadastro, login e área protegida por sessão. Usa a `api` como intermediário: o navegador nunca fala com a `api`.
 
-- Stack: Next.js 16 (App Router), React 19, TypeScript, Vitest, Node 24.
+- Stack: Next.js 16 (App Router), React 19, TypeScript, Tailwind CSS v4, Vitest, Node 24.
 - Páginas: `/` (área protegida; sem sessão válida redireciona para `/login`), `/login`, `/register`.
 - Endpoints: `POST /api/auth/register`, `POST /api/auth/login`, `GET /health`.
 - Cookie `session`: guarda o token da `api` com `HttpOnly` e `SameSite=Lax`. No stack local (HTTP) não tem `Secure`.

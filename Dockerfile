@@ -4,7 +4,7 @@ WORKDIR /app
 ENV NEXT_TELEMETRY_DISABLED=1
 COPY package.json package-lock.json ./
 RUN npm ci --no-audit --no-fund
-COPY tsconfig.json next.config.ts ./
+COPY tsconfig.json next.config.ts postcss.config.mjs ./
 COPY src ./src
 RUN npm run build
 
