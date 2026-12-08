@@ -5,7 +5,8 @@ App Next.js (App Router) em TypeScript: cadastro, login e área protegida por se
 - Stack: Next.js 16 (App Router), React 19, TypeScript, Tailwind CSS v4, Vitest, Node 24.
 - Páginas: `/` (área protegida; sem sessão válida redireciona para `/login`), `/login`, `/register`.
 - Endpoints: `POST /api/auth/register`, `POST /api/auth/login`, `GET /health`.
-- Cookie `session`: guarda o token da `api` com `HttpOnly` e `SameSite=Lax`. No stack local (HTTP) não tem `Secure`.
+- Sessão só com JSON: `POST /api/auth/register` e `POST /api/auth/login` só aceitam `Content-Type: application/json` (parâmetros como `; charset=utf-8` e maiúsculas são aceitos) e respondem `415` caso contrário, ou sem o cabeçalho, sem chamar a `api` e sem cookie.
+- Cookie `session`: guarda o token da `api` com `HttpOnly`, `Secure` e `SameSite=Lax`, sempre. No stack local, o acesso considerado é `http://localhost` em Chrome ou Firefox, que guardam cookie `Secure` nesse endereço mesmo por HTTP.
 - Variáveis:
   - `API_INTERNAL_URL`: endereço da `api` visto pelo servidor do `web` (padrão `http://api:3000`).
   - `WEB_PORT`: porta publicada no host (padrão `3001`).
