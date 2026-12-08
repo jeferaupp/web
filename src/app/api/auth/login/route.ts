@@ -1,6 +1,6 @@
 import { callApi, isErrorBody, isUser, toUser, type ApiResponse, type User } from '../../../../lib/api'
-import { API_UNAVAILABLE_MESSAGE, INVALID_BODY_MESSAGE } from '../../../../lib/messages'
-import { errorResponse, pick, readJsonObject } from '../../../../lib/http'
+import { API_UNAVAILABLE_MESSAGE, INVALID_BODY_MESSAGE, UNSUPPORTED_MEDIA_TYPE_MESSAGE } from '../../../../lib/messages'
+import { errorResponse, hasJsonContentType, pick, readJsonObject } from '../../../../lib/http'
 
 type LoginBody = { accessToken: string; user: User }
 
@@ -10,8 +10,10 @@ function isLoginBody(value: unknown): value is LoginBody {
   return typeof body.accessToken === 'string' && body.accessToken.length > 0 && isUser(body.user)
 }
 
-// O accessToken da api fica só no cookie HttpOnly: o corpo da resposta não o leva.
+// O accessToken da api fica só no cookie HttpOnly e sempre Secure: o corpo da resposta não o leva.
+// Só application/json entra: o login CSRF por text/plain ou formulário sai com 415.
 export async function POST(request: Request): Promise<Response> {
+  if (!hasJsonContentType(request)) return errorResponse(415, UNSUPPORTED_MEDIA_TYPE_MESSAGE)
   const body = await readJsonObject(request)
   if (body === null) return errorResponse(400, INVALID_BODY_MESSAGE)
 
@@ -27,7 +29,7 @@ export async function POST(request: Request): Promise<Response> {
 
   const { status, body: apiBody } = result
   if (status === 200 && isLoginBody(apiBody)) {
-    const cookie = `session=${encodeURIComponent(apiBody.accessToken)}; Path=/; HttpOnly; SameSite=Lax`
+    const cookie = `session=${encodeURIComponent(apiBody.accessToken)}; Path=/; HttpOnly; Secure; SameSite=Lax`
     return Response.json(
       { user: toUser(apiBody.user) },
       { status: 200, headers: { 'Set-Cookie': cookie } },
