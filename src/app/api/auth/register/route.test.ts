@@ -4,16 +4,26 @@ import { POST } from './route'
 
 const PASSWORD = 'segredo123'
 const REQUEST_URL = 'http://localhost/api/auth/register'
+const REGISTER_429 = {
+  statusCode: 429,
+  message: 'Muitas tentativas de cadastro. Aguarde e tente novamente mais tarde.',
+  error: 'Too Many Requests',
+}
+const NEW_USER = { name: 'Ana', email: 'ana@ex.com', password: PASSWORD }
 
 // Sem contentType (null) o corpo vai como Uint8Array: string ganharia text/plain do Request do Node.
-function registerRequest(payload: unknown, contentType: string | null = 'application/json'): Request {
+function registerRequest(
+  payload: unknown,
+  contentType: string | null = 'application/json',
+  extraHeaders: Record<string, string> = {},
+): Request {
   const text = typeof payload === 'string' ? payload : JSON.stringify(payload)
   if (contentType === null) {
     return new Request(REQUEST_URL, { method: 'POST', body: new TextEncoder().encode(text) })
   }
   return new Request(REQUEST_URL, {
     method: 'POST',
-    headers: { 'Content-Type': contentType },
+    headers: { 'Content-Type': contentType, ...extraHeaders },
     body: text,
   })
 }
@@ -163,5 +173,67 @@ describe('POST /api/auth/register', () => {
 
     expect(response.status).toBe(502)
     expect((await response.json()).message).toBe(API_UNAVAILABLE_MESSAGE)
+  })
+
+  it('envia à api o IP do cabeçalho interno e ignora cabeçalhos forjados', async () => {
+    const fetchMock = stubApi(jsonResponse({ id: 'uuid-1', name: 'Ana', email: 'ana@ex.com' }, 201))
+
+    await POST(
+      registerRequest(NEW_USER, 'application/json', {
+        'x-web-client-ip': '10.1.1.1',
+        'X-Forwarded-For': '6.6.6.6, 7.7.7.7',
+        'X-Real-IP': '8.8.8.8',
+        Forwarded: 'for=9.9.9.9',
+      }),
+    )
+
+    const headers = (fetchMock.mock.calls[0][1] as RequestInit).headers as Record<string, string>
+    expect(headers['X-Forwarded-For']).toBe('10.1.1.1')
+    const names = Object.keys(headers).map((name) => name.toLowerCase())
+    expect(names).not.toContain('x-real-ip')
+    expect(names).not.toContain('forwarded')
+  })
+
+  it('requisições com IPs diferentes geram X-Forwarded-For diferentes', async () => {
+    const fetchMock = vi.fn(async (_input: RequestInfo | URL, _init?: RequestInit) => jsonResponse({ id: 'uuid-1', name: 'Ana', email: 'ana@ex.com' }, 201))
+    vi.stubGlobal('fetch', fetchMock)
+
+    await POST(registerRequest(NEW_USER, 'application/json', { 'x-web-client-ip': '10.1.1.1', 'X-Forwarded-For': '6.6.6.6' }))
+    await POST(registerRequest(NEW_USER, 'application/json', { 'x-web-client-ip': '10.2.2.2', 'X-Forwarded-For': '6.6.6.6' }))
+
+    const first = (fetchMock.mock.calls[0][1] as RequestInit).headers as Record<string, string>
+    const second = (fetchMock.mock.calls[1][1] as RequestInit).headers as Record<string, string>
+    expect(first['X-Forwarded-For']).toBe('10.1.1.1')
+    expect(second['X-Forwarded-For']).toBe('10.2.2.2')
+  })
+
+  it('sem cabeçalho interno não envia X-Forwarded-For mesmo com cabeçalho forjado', async () => {
+    const fetchMock = stubApi(jsonResponse({ id: 'uuid-1', name: 'Ana', email: 'ana@ex.com' }, 201))
+
+    await POST(registerRequest(NEW_USER, 'application/json', { 'X-Forwarded-For': '6.6.6.6' }))
+
+    const headers = (fetchMock.mock.calls[0][1] as RequestInit).headers as Record<string, string>
+    const names = Object.keys(headers).map((name) => name.toLowerCase())
+    expect(names).not.toContain('x-forwarded-for')
+  })
+
+  it('repassa 429 da api sem cookie', async () => {
+    stubApi(jsonResponse(REGISTER_429, 429))
+
+    const response = await POST(registerRequest(NEW_USER))
+
+    expect(response.status).toBe(429)
+    expect(await response.json()).toEqual(REGISTER_429)
+    expect(response.headers.getSetCookie()).toEqual([])
+  })
+
+  it('429 sem corpo de erro devolve 502', async () => {
+    stubApi(jsonResponse({ statusCode: 429, error: 'Too Many Requests' }, 429))
+
+    const response = await POST(registerRequest(NEW_USER))
+
+    expect(response.status).toBe(502)
+    expect((await response.json()).message).toBe(API_UNAVAILABLE_MESSAGE)
+    expect(response.headers.getSetCookie()).toEqual([])
   })
 })
