@@ -1,2 +1,7 @@
 *
-!app.py
+!package.json
+!package-lock.json
+!tsconfig.json
+!next.config.ts
+!src/
+src/**/*.test.ts

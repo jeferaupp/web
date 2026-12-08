@@ -1,6 +1,22 @@
-FROM python:3.12-slim
+# Estágio de build: instala dependências e gera a saída standalone do Next.js.
+FROM node:24-alpine AS build
 WORKDIR /app
-COPY app.py .
-USER nobody
-EXPOSE 8000
-CMD ["python", "app.py"]
+ENV NEXT_TELEMETRY_DISABLED=1
+COPY package.json package-lock.json ./
+RUN npm ci --no-audit --no-fund
+COPY tsconfig.json next.config.ts ./
+COPY src ./src
+RUN npm run build
+
+# Estágio final: só a saída standalone e os arquivos estáticos, como usuário não root.
+FROM node:24-alpine
+WORKDIR /app
+ENV NODE_ENV=production
+ENV NEXT_TELEMETRY_DISABLED=1
+ENV HOSTNAME=0.0.0.0
+ENV PORT=3000
+COPY --from=build --chown=node:node /app/.next/standalone ./
+COPY --from=build --chown=node:node /app/.next/static ./.next/static
+USER node
+EXPOSE 3000
+CMD ["node", "server.js"]

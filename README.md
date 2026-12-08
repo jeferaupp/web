@@ -1,14 +1,24 @@
 # web
 
-Repositório de teste da factory: lista em `GET /` os itens da `api`; `GET /health` responde `ok`.
+App Next.js (App Router) em TypeScript: cadastro, login e área protegida por sessão. Usa a `api` como intermediário: o navegador nunca fala com a `api`.
 
-- `API_URL`: endereço da `api` (no compose, definido por `WEB_API_URL`, padrão `http://api:8000`).
-- Sozinho, `/` responde 502: a `api` sobe junto pelo `compose.yaml` do workspace.
+- Stack: Next.js 16 (App Router), React 19, TypeScript, Vitest, Node 24.
+- Páginas: `/` (área protegida; sem sessão válida redireciona para `/login`), `/login`, `/register`.
+- Endpoints: `POST /api/auth/register`, `POST /api/auth/login`, `GET /health`.
+- Cookie `session`: guarda o token da `api` com `HttpOnly` e `SameSite=Lax`. No stack local (HTTP) não tem `Secure`.
+- Variáveis:
+  - `API_INTERNAL_URL`: endereço da `api` visto pelo servidor do `web` (padrão `http://api:3000`).
+  - `WEB_PORT`: porta publicada no host (padrão `3001`).
+  - `WEB_API_INTERNAL_URL`: valor de `API_INTERNAL_URL` no compose do `web` (padrão `http://api:3000`).
 
-Linux/WSL2, Python 3.12, Docker Compose v2.20+:
+Cadastro e login exigem a `api` no mesmo stack, subida pelo `compose.yaml` do workspace. Sozinho, `/` redireciona para `/login` e os endpoints de sessão devolvem `502`.
+
+Linux/WSL2, Node 24 (npm 11), Docker Compose v2.20+:
 
 ```bash
-python3 -m unittest discover -s tests
-docker compose up -d --build --wait   # porta 8001; mude com WEB_PORT
+npm ci
+npm test
+npm run build
+docker compose up -d --build --wait   # porta 3001; mude com WEB_PORT
 docker compose down -v
 ```
