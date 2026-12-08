@@ -3,17 +3,18 @@
 App Next.js (App Router) em TypeScript: cadastro, login e área protegida por sessão. Usa a `api` como intermediário: o navegador nunca fala com a `api`.
 
 - Stack: Next.js 16 (App Router), React 19, TypeScript, Tailwind CSS v4, Vitest, Node 24.
-- Páginas: `/` (área protegida; sem sessão válida redireciona para `/login`), `/login`, `/register`.
+- Páginas: `/` (área protegida com o botão "Sair"; sem sessão válida redireciona para `/login`), `/login`, `/register`.
 - Tema: claro ou escuro conforme o tema do sistema (`prefers-color-scheme`). O botão no canto da tela alterna entre claro e escuro, e a escolha fica salva no navegador (`localStorage`, chave `theme`).
-- Endpoints: `POST /api/auth/register`, `POST /api/auth/login`, `GET /health`.
+- Endpoints: `POST /api/auth/register`, `POST /api/auth/login`, `POST /api/auth/logout`, `GET /health`.
 - Sessão só com JSON: `POST /api/auth/register` e `POST /api/auth/login` só aceitam `Content-Type: application/json` (parâmetros como `; charset=utf-8` e maiúsculas são aceitos) e respondem `415` caso contrário, ou sem o cabeçalho, sem chamar a `api` e sem cookie.
 - Cookie `session`: guarda o token da `api` com `HttpOnly`, `Secure` e `SameSite=Lax`, sempre. No stack local, o acesso considerado é `http://localhost` em Chrome ou Firefox, que guardam cookie `Secure` nesse endereço mesmo por HTTP.
+- Logout: `POST /api/auth/logout` só aceita `Content-Type: application/json` (mesma regra e mesmo `415` de login e cadastro) e ignora o corpo. Responde `204` sem corpo, com `Set-Cookie` que expira `session` (`Max-Age=0`) com os mesmos atributos do cookie do login. Funciona sem cookie ou com cookie inválido e não chama a `api`. `GET /api/auth/logout` não encerra a sessão. O token não é revogado: continua válido na `api` até expirar (1 hora).
 - Variáveis:
   - `API_INTERNAL_URL`: endereço da `api` visto pelo servidor do `web` (padrão `http://api:3000`).
   - `WEB_PORT`: porta publicada no host (padrão `3001`).
   - `WEB_API_INTERNAL_URL`: valor de `API_INTERNAL_URL` no compose do `web` (padrão `http://api:3000`).
 
-Cadastro e login exigem a `api` no mesmo stack, subida pelo `compose.yaml` do workspace. Sozinho, `/` redireciona para `/login` e os endpoints de sessão devolvem `502`.
+Cadastro e login exigem a `api` no mesmo stack, subida pelo `compose.yaml` do workspace. Sozinho, `/` redireciona para `/login`, cadastro e login devolvem `502` e o logout funciona (responde `204`), porque não chama a `api`.
 
 Linux/WSL2, Node 24 (npm 11), Docker Compose v2.20+:
 
