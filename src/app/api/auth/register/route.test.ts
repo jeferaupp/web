@@ -1,4 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
+import { CLIENT_IP_ACTIVE_KEY } from '../../../../lib/client-ip'
 import { API_UNAVAILABLE_MESSAGE, INVALID_BODY_MESSAGE, UNSUPPORTED_MEDIA_TYPE_MESSAGE } from '../../../../lib/messages'
 import { POST } from './route'
 
@@ -43,8 +44,13 @@ function stubApi(response: Response | Error) {
   return fetchMock
 }
 
+function activatePreload() {
+  ;(globalThis as Record<symbol, unknown>)[CLIENT_IP_ACTIVE_KEY] = true
+}
+
 describe('POST /api/auth/register', () => {
   afterEach(() => {
+    delete (globalThis as Record<symbol, unknown>)[CLIENT_IP_ACTIVE_KEY]
     vi.unstubAllGlobals()
   })
 
@@ -176,6 +182,7 @@ describe('POST /api/auth/register', () => {
   })
 
   it('envia à api o IP do cabeçalho interno e ignora cabeçalhos forjados', async () => {
+    activatePreload()
     const fetchMock = stubApi(jsonResponse({ id: 'uuid-1', name: 'Ana', email: 'ana@ex.com' }, 201))
 
     await POST(
@@ -195,6 +202,7 @@ describe('POST /api/auth/register', () => {
   })
 
   it('requisições com IPs diferentes geram X-Forwarded-For diferentes', async () => {
+    activatePreload()
     const fetchMock = vi.fn(async (_input: RequestInfo | URL, _init?: RequestInit) => jsonResponse({ id: 'uuid-1', name: 'Ana', email: 'ana@ex.com' }, 201))
     vi.stubGlobal('fetch', fetchMock)
 
@@ -215,6 +223,25 @@ describe('POST /api/auth/register', () => {
     const headers = (fetchMock.mock.calls[0][1] as RequestInit).headers as Record<string, string>
     const names = Object.keys(headers).map((name) => name.toLowerCase())
     expect(names).not.toContain('x-forwarded-for')
+  })
+
+  it('sem o preload ignora x-web-client-ip forjado e mantém a resposta', async () => {
+    const forged = { 'x-web-client-ip': '10.1.1.1' }
+    const fetchMock = vi.fn(async (_input: RequestInfo | URL, _init?: RequestInit) => jsonResponse({ id: 'uuid-1', name: 'Ana', email: 'ana@ex.com' }, 201))
+    vi.stubGlobal('fetch', fetchMock)
+
+    const semPreload = await POST(registerRequest(NEW_USER, 'application/json', forged))
+    activatePreload()
+    const comPreload = await POST(registerRequest(NEW_USER, 'application/json', forged))
+
+    const first = (fetchMock.mock.calls[0][1] as RequestInit).headers as Record<string, string>
+    const second = (fetchMock.mock.calls[1][1] as RequestInit).headers as Record<string, string>
+    expect(Object.keys(first).map((name) => name.toLowerCase())).not.toContain('x-forwarded-for')
+    expect(second['X-Forwarded-For']).toBe('10.1.1.1')
+    expect(semPreload.status).toBe(comPreload.status)
+    expect(await semPreload.text()).toBe(await comPreload.text())
+    expect(semPreload.headers.getSetCookie()).toEqual([])
+    expect(comPreload.headers.getSetCookie()).toEqual([])
   })
 
   it('repassa 429 da api sem cookie', async () => {
