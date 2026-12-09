@@ -59,4 +59,29 @@ describe('callApi', () => {
 
     expect(result).toEqual({ status: 500, body: null })
   })
+
+  it('envia X-Forwarded-For com o clientIp', async () => {
+    const fetchMock = okFetch()
+    vi.stubGlobal('fetch', fetchMock)
+
+    await callApi('/auth/login', { method: 'POST', json: {}, clientIp: '10.1.1.1' })
+
+    const init = fetchMock.mock.calls[0][1] as RequestInit
+    expect((init.headers as Record<string, string>)['X-Forwarded-For']).toBe('10.1.1.1')
+  })
+
+  it('sem clientIp não envia cabeçalho de IP', async () => {
+    const fetchMock = okFetch()
+    vi.stubGlobal('fetch', fetchMock)
+
+    await callApi('/auth/login', { method: 'POST', json: {} })
+    await callApi('/auth/login', { method: 'POST', json: {}, clientIp: '' })
+
+    for (const call of fetchMock.mock.calls) {
+      const names = Object.keys(call[1]?.headers as Record<string, string>).map((name) => name.toLowerCase())
+      expect(names).not.toContain('x-forwarded-for')
+      expect(names).not.toContain('x-real-ip')
+      expect(names).not.toContain('forwarded')
+    }
+  })
 })

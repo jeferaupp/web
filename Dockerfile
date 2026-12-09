@@ -8,7 +8,7 @@ COPY tsconfig.json next.config.ts postcss.config.mjs ./
 COPY src ./src
 RUN npm run build
 
-# Estágio final: só a saída standalone e os arquivos estáticos, como usuário não root.
+# Estágio final: só a saída standalone, os arquivos estáticos e o preload client-ip.cjs (IP do socket para a api), como usuário não root.
 FROM node:24-alpine
 WORKDIR /app
 ENV NODE_ENV=production
@@ -17,6 +17,7 @@ ENV HOSTNAME=0.0.0.0
 ENV PORT=3000
 COPY --from=build --chown=node:node /app/.next/standalone ./
 COPY --from=build --chown=node:node /app/.next/static ./.next/static
+COPY --from=build --chown=node:node /app/src/server/client-ip.cjs ./client-ip.cjs
 USER node
 EXPOSE 3000
-CMD ["node", "server.js"]
+CMD ["node", "--require", "./client-ip.cjs", "server.js"]

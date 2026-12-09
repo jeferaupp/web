@@ -22,11 +22,13 @@ function parseJson(text: string): unknown {
 
 export async function callApi(
   path: string,
-  options: { method: 'GET' | 'POST'; json?: Record<string, unknown>; token?: string },
+  options: { method: 'GET' | 'POST'; json?: Record<string, unknown>; token?: string; clientIp?: string },
 ): Promise<ApiResponse> {
   const headers: Record<string, string> = { Accept: 'application/json' }
   if (options.json !== undefined) headers['Content-Type'] = 'application/json'
   if (options.token) headers.Authorization = `Bearer ${options.token}`
+  // Envia um único endereço, o do par TCP, e nunca repassa cabeçalho de IP do navegador.
+  if (options.clientIp) headers['X-Forwarded-For'] = options.clientIp
 
   // Erro de rede, DNS ou timeout sai como exceção: quem chama decide a resposta.
   const response = await fetch(apiBaseUrl() + path, {
