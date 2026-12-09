@@ -4,10 +4,12 @@ import type { AddressInfo } from 'node:net'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 
 const require = createRequire(import.meta.url)
-const { CLIENT_IP_HEADER, applyClientIp } = require('./client-ip.cjs') as {
+const preload = require('./client-ip.cjs') as {
+  ACTIVE_KEY: symbol
   CLIENT_IP_HEADER: string
   applyClientIp: (req: unknown) => void
 }
+const { CLIENT_IP_HEADER, applyClientIp } = preload
 
 // Valores de rawHeaders cujo nome, em minúsculas, é o cabeçalho interno.
 function clientIpPairs(rawHeaders: string[]): string[] {
@@ -38,6 +40,11 @@ function forgedRequest(remoteAddress: string | null, withSocket = true) {
 }
 
 describe('client-ip preload', () => {
+  it('grava o registro de preload ativo em globalThis', () => {
+    expect(preload.ACTIVE_KEY).toBe(Symbol.for('web.clientIp.active'))
+    expect((globalThis as Record<symbol, unknown>)[preload.ACTIVE_KEY]).toBe(true)
+  })
+
   it('grava o remoteAddress em headers e rawHeaders e descarta cabeçalhos forjados', () => {
     const req = forgedRequest('::ffff:172.18.0.1')
 

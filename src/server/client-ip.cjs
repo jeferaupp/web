@@ -3,11 +3,14 @@
 // Preload carregado com `node --require` antes do server.js do Next (CMD do Dockerfile e script start).
 // Grava o IP do par TCP em `x-web-client-ip` e apaga qualquer valor desse cabeçalho vindo do cliente,
 // deixando coerentes as três visões do req: headers, headersDistinct e rawHeaders.
+// Ao ser carregado, grava em globalThis o registro de que está ativo: a rota do web só confia em
+// `x-web-client-ip` quando esse registro existe.
 
 const http = require('node:http')
 
 const CLIENT_IP_HEADER = 'x-web-client-ip'
 const INSTALLED = Symbol.for('web.clientIp.installed')
+const ACTIVE_KEY = Symbol.for('web.clientIp.active')
 
 function isObject(value) {
   return typeof value === 'object' && value !== null
@@ -58,4 +61,6 @@ if (!http.Server.prototype[INSTALLED]) {
   http.Server.prototype[INSTALLED] = true
 }
 
-module.exports = { CLIENT_IP_HEADER, applyClientIp }
+globalThis[ACTIVE_KEY] = true
+
+module.exports = { ACTIVE_KEY, CLIENT_IP_HEADER, applyClientIp }
