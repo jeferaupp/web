@@ -3,15 +3,18 @@
 import { useState, type FormEvent } from 'react'
 import { errorMessages } from '../../lib/error-message'
 import { NETWORK_ERROR_MESSAGE } from '../../lib/messages'
+import { PasswordField } from '../password-field'
 
 export function RegisterForm() {
   const [pending, setPending] = useState(false)
   const [errors, setErrors] = useState<string[]>([])
+  const [passwordVisible, setPasswordVisible] = useState(false)
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
     const data = new FormData(event.currentTarget)
     setPending(true)
+    setPasswordVisible(false)
     setErrors([])
 
     try {
@@ -48,18 +51,13 @@ export function RegisterForm() {
           <label className="text-sm font-medium text-gray-900 dark:text-gray-100" htmlFor="email">E-mail</label>
           <input id="email" name="email" type="email" autoComplete="email" required className="w-full rounded-md border border-gray-500 bg-white px-3 py-2 text-base text-gray-900 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-700 dark:border-gray-400 dark:bg-gray-950 dark:text-gray-100 dark:focus-visible:outline-blue-400" />
         </div>
-        <div className="flex flex-col gap-1">
-          <label className="text-sm font-medium text-gray-900 dark:text-gray-100" htmlFor="password">Senha</label>
-          <input
-            id="password"
-            name="password"
-            type="password"
-            autoComplete="new-password"
-            required
-            minLength={8}
-            className="w-full rounded-md border border-gray-500 bg-white px-3 py-2 text-base text-gray-900 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-700 dark:border-gray-400 dark:bg-gray-950 dark:text-gray-100 dark:focus-visible:outline-blue-400"
-          />
-        </div>
+        <PasswordField
+          autoComplete="new-password"
+          minLength={8}
+          visible={passwordVisible}
+          disabled={pending}
+          onToggle={() => setPasswordVisible((visible) => !visible)}
+        />
         <button type="submit" className="w-full cursor-pointer rounded-md bg-gray-900 px-4 py-2 text-base font-medium text-white hover:bg-gray-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-700 disabled:cursor-not-allowed disabled:opacity-60 dark:bg-gray-100 dark:text-gray-900 dark:hover:bg-gray-300 dark:focus-visible:outline-blue-400" disabled={pending}>
           {pending ? 'Criando conta' : 'Criar conta'}
         </button>
