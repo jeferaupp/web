@@ -2,7 +2,7 @@ import { defineConfig } from '@playwright/test'
 
 // Servidor de desenvolvimento local, só em 127.0.0.1. O `next dev` serve os estáticos sem a cópia exigida pelo modo standalone.
 export default defineConfig({
-  testDir: 'e2e',
+  testDir: 'tests/e2e',
   testMatch: '**/*.e2e.ts',
   retries: 0,
   workers: 1,

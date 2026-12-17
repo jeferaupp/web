@@ -77,5 +77,6 @@ test('Esc sem escolha salva não grava o tema', async ({ page }) => {
   await expect(select).toHaveValue('system')
   await page.keyboard.press('Escape')
   expect(await page.evaluate(() => window.localStorage.getItem('theme'))).toBeNull()
+  await expect(select).toHaveValue('system')
   await expect(select).toBeFocused()
 })
