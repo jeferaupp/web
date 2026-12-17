@@ -28,3 +28,16 @@ npm run build
 docker compose up -d --build --wait   # porta 3001; mude com WEB_PORT
 docker compose down -v
 ```
+
+## Teste E2E do seletor de tema
+
+Verifica em navegador real (Chromium) que Esc no seletor de tema preserva o tema aplicado, o valor salvo e o foco.
+
+```bash
+npm ci
+npx playwright install chromium   # uma vez; baixa o navegador
+npm run test:e2e
+```
+
+- Sobe `next dev` em `127.0.0.1:3100`. Falha se outro `next dev` já usa esta pasta (bloqueio do `.next`); pare-o antes.
+- Limitação: o navegador automatizado confirma a opção destacada ao pressionar Esc, mesmo em um `<select>` puro. Nesse caso os cenários com a lista aberta são pulados (skip) e só valem os cenários com a lista fechada.
