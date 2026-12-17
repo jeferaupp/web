@@ -1,22 +1,68 @@
 'use client'
 
-import { THEME_STORAGE_KEY } from '../lib/theme'
+import { useEffect, useId, useState } from 'react'
+import type { ChangeEvent } from 'react'
+import {
+  THEME_CHOICE_OPTIONS,
+  THEME_SELECT_LABEL,
+  THEME_STORAGE_KEY,
+  applyThemeChoice,
+  toThemeChoice,
+} from '../lib/theme'
+import type { ThemeChoice } from '../lib/theme'
 
-// O texto vem do CSS (dark:hidden e hidden dark:inline), porque o servidor não conhece o tema.
+// Lê a escolha salva após a montagem. Sem acesso ao armazenamento, mostra 'system'.
+function readStoredChoice(): ThemeChoice {
+  try {
+    return toThemeChoice(window.localStorage.getItem(THEME_STORAGE_KEY))
+  } catch {
+    return 'system'
+  }
+}
+
+// O servidor não conhece o tema: o select começa em 'system' e reflete a escolha salva após montar.
+// O tema da página já está correto pelo script inline do head, antes da pintura.
 export function ThemeToggle() {
-  function handleClick() {
-    const dark = document.documentElement.classList.toggle('dark')
-    try {
-      window.localStorage.setItem(THEME_STORAGE_KEY, dark ? 'dark' : 'light')
-    } catch {
-      // Sem armazenamento, a escolha vale só até recarregar a página.
-    }
+  // Estado inicial igual no servidor e no primeiro render do cliente, para evitar divergência de hidratação.
+  const [choice, setChoice] = useState<ThemeChoice>('system')
+  const selectId = useId()
+
+  useEffect(() => {
+    setChoice(readStoredChoice())
+  }, [])
+
+  function handleChange(event: ChangeEvent<HTMLSelectElement>) {
+    const next = toThemeChoice(event.target.value)
+    setChoice(next)
+    applyThemeChoice(next, {
+      storage: {
+        setItem: (key, value) => window.localStorage.setItem(key, value),
+        removeItem: (key) => window.localStorage.removeItem(key),
+      },
+      matchMedia: typeof window.matchMedia === 'function'
+        ? (query: string) => window.matchMedia(query)
+        : undefined,
+      classList: document.documentElement.classList,
+    })
   }
 
   return (
-    <button type="button" className="fixed top-4 right-4 z-10 cursor-pointer rounded-md border border-gray-500 bg-white px-3 py-2 text-sm font-medium text-gray-900 hover:bg-gray-200 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-700 dark:border-gray-400 dark:bg-gray-900 dark:text-gray-100 dark:hover:bg-gray-800 dark:focus-visible:outline-blue-400" onClick={handleClick}>
-      <span className="dark:hidden">Ativar tema escuro</span>
-      <span className="hidden dark:inline">Ativar tema claro</span>
-    </button>
+    <div className="fixed top-4 right-4 z-10 flex items-center gap-2">
+      <label htmlFor={selectId} className="text-sm font-medium text-gray-900 dark:text-gray-100">
+        {THEME_SELECT_LABEL}
+      </label>
+      <select
+        id={selectId}
+        value={choice}
+        onChange={handleChange}
+        className="cursor-pointer rounded-md border border-gray-500 bg-white px-3 py-2 text-sm font-medium text-gray-900 hover:bg-gray-200 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-700 dark:border-gray-400 dark:bg-gray-900 dark:text-gray-100 dark:hover:bg-gray-800 dark:focus-visible:outline-blue-400"
+      >
+        {THEME_CHOICE_OPTIONS.map((option) => (
+          <option key={option.value} value={option.value}>
+            {option.label}
+          </option>
+        ))}
+      </select>
+    </div>
   )
 }
