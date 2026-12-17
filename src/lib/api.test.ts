@@ -28,9 +28,16 @@ describe('callApi', () => {
     expect(fetchMock.mock.calls[0][0]).toBe('http://api:3000/auth/me')
   })
 
-  it('lê API_INTERNAL_URL a cada chamada', async () => {
+  it('usa a API local em desenvolvimento sem API_INTERNAL_URL', () => {
+    vi.stubEnv('NODE_ENV', 'development')
+
+    expect(apiBaseUrl()).toBe('http://127.0.0.1:3000')
+  })
+
+  it('prioriza API_INTERNAL_URL em desenvolvimento e lê a variável a cada chamada', async () => {
     const fetchMock = okFetch()
     vi.stubGlobal('fetch', fetchMock)
+    vi.stubEnv('NODE_ENV', 'development')
 
     vi.stubEnv('API_INTERNAL_URL', 'http://primeira:3001/')
     await callApi('/auth/me', { method: 'GET' })

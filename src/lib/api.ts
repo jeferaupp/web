@@ -5,10 +5,12 @@ export type User = { id: string; name: string; email: string }
 export type ApiResponse = { status: number; body: unknown }
 
 const DEFAULT_API_URL = 'http://api:3000'
+const DEVELOPMENT_API_URL = 'http://127.0.0.1:3000'
 
 // Lido a cada chamada, não no import: a variável pode mudar entre testes e execuções.
 export function apiBaseUrl(): string {
-  const url = process.env.API_INTERNAL_URL || DEFAULT_API_URL
+  const url = process.env.API_INTERNAL_URL ||
+    (process.env.NODE_ENV === 'development' ? DEVELOPMENT_API_URL : DEFAULT_API_URL)
   return url.replace(/\/$/, '')
 }
 
