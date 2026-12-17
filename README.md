@@ -40,4 +40,5 @@ npm run test:e2e
 ```
 
 - Sobe `next dev` em `127.0.0.1:3100`. Falha se outro `next dev` já usa esta pasta (bloqueio do `.next`); pare-o antes.
-- Limitação: o navegador automatizado confirma a opção destacada ao pressionar Esc, mesmo em um `<select>` puro. Nesse caso os cenários com a lista aberta são pulados (skip) e só valem os cenários com a lista fechada.
+- Cenários com a lista aberta: se a seta mudar o valor antes do Esc, a lista não abriu e o teste é pulado (skip) com esse motivo. Se a lista abriu e o Esc muda o valor, o teste falha.
+- Limitação conhecida: no Chromium automatizado, o Esc confirma a opção destacada (um `<select>` puro faz o mesmo). Por isso esses dois cenários falham neste ambiente. Confirme o comportamento real em um navegador comum.

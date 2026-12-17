@@ -38,26 +38,17 @@ async function snapshot(page: Page, select: Locator): Promise<Snapshot> {
   }
 }
 
-// Controle: um <select> puro, sem código do app, recebe a mesma sequência de teclas.
-// Se o navegador automatizado já confirma a opção destacada ao pressionar Esc, a lista nativa
-// não é observável nesse ambiente e o cenário não prova nada sobre o componente.
-async function nativeListEscapeIsObservable(page: Page): Promise<boolean> {
-  await page.goto('about:blank')
-  await page.setContent(
-    '<select id="control"><option value="a" selected>A</option><option value="b">B</option></select>',
-  )
-  const control = page.locator('#control')
-  await control.focus()
-  for (const key of ['Alt+ArrowDown', 'ArrowDown', 'Escape']) await page.keyboard.press(key)
-  return (await control.inputValue()) === 'a'
-}
-
 for (const initial of ['light', 'dark'] as const) {
   test(`Esc com a lista aberta preserva o tema ${initial} e o foco`, async ({ page }) => {
-    test.skip(!(await nativeListEscapeIsObservable(page)), 'lista nativa não observável neste navegador automatizado')
     const select = await openPage(page, initial)
     const before = await snapshot(page, select)
     for (const key of ['Alt+ArrowDown', 'ArrowDown']) await page.keyboard.press(key)
+    // Com a lista aberta, a seta só destaca a opção: nenhuma troca pode ter ocorrido ainda.
+    // Se o valor já mudou, a lista não abriu e o cenário não prova nada sobre Esc.
+    test.skip(
+      JSON.stringify(await snapshot(page, select)) !== JSON.stringify(before),
+      'lista nativa não abriu: a seta atuou sobre o select fechado',
+    )
     await page.keyboard.press('Escape')
     expect(await snapshot(page, select)).toEqual(before)
     await expect(select).toBeFocused()
