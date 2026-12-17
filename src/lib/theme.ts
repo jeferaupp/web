@@ -8,10 +8,16 @@ export type ThemeChoice = 'light' | 'dark' | 'system'
 // Rótulo acessível do select de tema (exibido como texto visível).
 export const THEME_SELECT_LABEL = 'Tema'
 
+// Rótulos únicos de cada tema, reutilizados pelas opções do select e pelo texto de status.
+export const THEME_LABELS: Record<Theme, string> = {
+  light: 'Claro',
+  dark: 'Escuro',
+}
+
 // Opções do select, na ordem de exibição.
 export const THEME_CHOICE_OPTIONS: ReadonlyArray<{ value: ThemeChoice; label: string }> = [
-  { value: 'light', label: 'Claro' },
-  { value: 'dark', label: 'Escuro' },
+  { value: 'light', label: THEME_LABELS.light },
+  { value: 'dark', label: THEME_LABELS.dark },
   { value: 'system', label: 'Usar tema do sistema' },
 ]
 
@@ -38,6 +44,17 @@ export type ThemeStorage = {
 export type ThemeClassList = {
   add(name: string): void
   remove(name: string): void
+}
+
+// Lê tema efetivamente aplicado pela classe 'dark' do elemento raiz. Tipo separado de ThemeClassList
+// para não alterar applyThemeChoice.
+export function readAppliedTheme(classList: { contains(name: string): boolean }): Theme {
+  return classList.contains('dark') ? 'dark' : 'light'
+}
+
+// Texto visível do seletor com o tema aplicado.
+export function getThemeStatusText(theme: Theme): string {
+  return `Tema atual: ${THEME_LABELS[theme]}`
 }
 
 export type ThemeChoiceDeps = {

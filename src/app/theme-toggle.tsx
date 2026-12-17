@@ -7,9 +7,11 @@ import {
   THEME_SELECT_LABEL,
   THEME_STORAGE_KEY,
   applyThemeChoice,
+  getThemeStatusText,
+  readAppliedTheme,
   toThemeChoice,
 } from '../lib/theme'
-import type { ThemeChoice } from '../lib/theme'
+import type { Theme, ThemeChoice } from '../lib/theme'
 
 // Lê a escolha salva após a montagem. Sem acesso ao armazenamento, mostra 'system'.
 function readStoredChoice(): ThemeChoice {
@@ -37,11 +39,27 @@ function getServerChoice(): ThemeChoice {
   return 'system'
 }
 
+// Lê o tema efetivamente aplicado (classe 'dark' no elemento raiz). Sem acesso ao DOM, mostra 'light'.
+function getAppliedTheme(): Theme {
+  try {
+    return readAppliedTheme(document.documentElement.classList)
+  } catch {
+    return 'light'
+  }
+}
+
+// Snapshot fixo do servidor: evita divergência de hidratação; o valor real é lido após montar.
+function getServerTheme(): Theme {
+  return 'light'
+}
+
 // O servidor não conhece o tema: o select começa em 'system' e reflete a escolha salva após montar.
 // O tema da página já está correto pelo script inline do head, antes da pintura.
 export function ThemeToggle() {
   // O snapshot do servidor é usado também na hidratação, o que evita divergência entre servidor e cliente.
   const choice = useSyncExternalStore(subscribe, readStoredChoice, getServerChoice)
+  // Texto do tema aplicado; atualizado pela mesma store após cada troca.
+  const appliedTheme = useSyncExternalStore(subscribe, getAppliedTheme, getServerTheme)
   const selectId = useId()
 
   function handleChange(event: ChangeEvent<HTMLSelectElement>) {
@@ -76,6 +94,9 @@ export function ThemeToggle() {
           </option>
         ))}
       </select>
+      <span aria-live="polite" className="text-sm font-medium text-gray-900 dark:text-gray-100">
+        {getThemeStatusText(appliedTheme)}
+      </span>
     </div>
   )
 }
