@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect, useId, useState } from 'react'
+import { useId, useSyncExternalStore } from 'react'
 import type { ChangeEvent } from 'react'
 import {
   THEME_CHOICE_OPTIONS,
@@ -20,20 +20,32 @@ function readStoredChoice(): ThemeChoice {
   }
 }
 
+const listeners = new Set<() => void>()
+
+function subscribe(listener: () => void): () => void {
+  listeners.add(listener)
+  return () => {
+    listeners.delete(listener)
+  }
+}
+
+function notifyChoiceChange(): void {
+  listeners.forEach((listener) => listener())
+}
+
+function getServerChoice(): ThemeChoice {
+  return 'system'
+}
+
 // O servidor não conhece o tema: o select começa em 'system' e reflete a escolha salva após montar.
 // O tema da página já está correto pelo script inline do head, antes da pintura.
 export function ThemeToggle() {
-  // Estado inicial igual no servidor e no primeiro render do cliente, para evitar divergência de hidratação.
-  const [choice, setChoice] = useState<ThemeChoice>('system')
+  // O snapshot do servidor é usado também na hidratação, o que evita divergência entre servidor e cliente.
+  const choice = useSyncExternalStore(subscribe, readStoredChoice, getServerChoice)
   const selectId = useId()
-
-  useEffect(() => {
-    setChoice(readStoredChoice())
-  }, [])
 
   function handleChange(event: ChangeEvent<HTMLSelectElement>) {
     const next = toThemeChoice(event.target.value)
-    setChoice(next)
     applyThemeChoice(next, {
       storage: {
         setItem: (key, value) => window.localStorage.setItem(key, value),
@@ -44,6 +56,7 @@ export function ThemeToggle() {
         : undefined,
       classList: document.documentElement.classList,
     })
+    notifyChoiceChange()
   }
 
   return (
